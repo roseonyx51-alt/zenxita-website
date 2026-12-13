@@ -1,0 +1,14 @@
+
+{
+  "name": "zenxita-website",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Official website of ZENXITA Technologies",
+  "scripts": {
+    "dev": "npx vercel dev"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.0.0"
+  }
+}
