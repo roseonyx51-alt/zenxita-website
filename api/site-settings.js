@@ -7,7 +7,10 @@ const DEFAULTS = {
   contact_email: "",
   linkedin_url: "",
   instagram_url: "",
-  x_url: ""
+  x_url: "",
+  seo_title: "ZENXITA | Innovating Today. Transforming Tomorrow.",
+  seo_description: "ZENXITA is an emerging technology company building innovative digital products and solutions for a connected world.",
+  og_image_url: ""
 };
 
 export default async function handler(req, res) {
