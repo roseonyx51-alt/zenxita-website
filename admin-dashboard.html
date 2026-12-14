@@ -5,25 +5,30 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ZENXITA | Admin Dashboard</title>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: Arial, sans-serif;
-      background: #0b1120;
-      color: #fff;
+      background: #080d1b;
+      color: white;
     }
+
     header {
       background: #111c32;
       padding: 18px 22px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
       border-bottom: 1px solid #26344d;
     }
-    header h2 { margin: 0; color: #60a5fa; }
+
+    header h2 { color: #60a5fa; margin: 0; }
+
     button {
       background: #2563eb;
       color: white;
@@ -32,27 +37,76 @@
       border-radius: 7px;
       cursor: pointer;
     }
-    main { padding: 25px 18px; max-width: 1100px; margin: auto; }
+
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 25px 18px;
+    }
+
     .welcome, .panel, .card {
       background: #111c32;
       border: 1px solid #26344d;
       border-radius: 12px;
       padding: 20px;
     }
+
     .welcome { margin-bottom: 22px; }
-    .welcome h1 { margin-top: 0; }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 15px;
     }
-    .card h3 { color: #93c5fd; margin-top: 0; }
-    .card p { color: #cbd5e1; }
-    .panel { margin-top: 22px; }
+
+    .card h3 { color: #93c5fd; }
+
     .muted { color: #94a3b8; }
-    #status { color: #fbbf24; }
+
+    .panel { margin-top: 22px; }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 18px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 650px;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 13px;
+      border-bottom: 1px solid #26344d;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { color: #93c5fd; }
+
+    td { color: #e2e8f0; }
+
+    #status, #contactsStatus {
+      color: #fbbf24;
+    }
+
+    .message-cell {
+      white-space: pre-wrap;
+      max-width: 350px;
+      overflow-wrap: anywhere;
+    }
   </style>
 </head>
+
 <body>
 
 <header>
@@ -61,9 +115,10 @@
 </header>
 
 <main>
+
   <section class="welcome">
     <h1>Admin Dashboard</h1>
-    <p id="adminEmail" class="muted">Checking your account...</p>
+    <p id="adminEmail" class="muted">Checking account...</p>
     <p id="adminRole" class="muted"></p>
     <p id="status">Verifying administrator access...</p>
   </section>
@@ -71,71 +126,191 @@
   <section class="grid">
     <div class="card">
       <h3>Contacts</h3>
-      <p>Manage website enquiries.</p>
+      <p class="muted">View website enquiries below.</p>
     </div>
+
     <div class="card">
       <h3>Newsletter</h3>
-      <p>Manage subscribers.</p>
+      <p class="muted">Manage subscribers.</p>
     </div>
+
     <div class="card">
       <h3>Products</h3>
-      <p>Manage ZENXITA products.</p>
+      <p class="muted">Manage ZENXITA products.</p>
     </div>
+
     <div class="card">
       <h3>News</h3>
-      <p>Manage company announcements.</p>
+      <p class="muted">Manage company announcements.</p>
     </div>
+
     <div class="card">
       <h3>Partners</h3>
-      <p>Manage partnership enquiries.</p>
+      <p class="muted">Manage partnership enquiries.</p>
     </div>
+
     <div class="card">
       <h3>Administrators</h3>
-      <p>Manage admin accounts and permissions.</p>
+      <p class="muted">Manage administrator accounts.</p>
     </div>
   </section>
 
   <section class="panel">
-    <h3>Dashboard status</h3>
-    <p class="muted">
-      Your administrator login is being checked. Dashboard data
-      and management tools will be connected in later steps.
-    </p>
+    <div class="section-heading">
+      <div>
+        <h2>Contact Enquiries</h2>
+        <p class="muted">Latest 100 website enquiries.</p>
+      </div>
+
+      <button id="refreshContacts">Refresh</button>
+    </div>
+
+    <p id="contactsStatus">Waiting for administrator verification...</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Subject</th>
+            <th>Message</th>
+          </tr>
+        </thead>
+
+        <tbody id="contactsBody">
+          <tr>
+            <td colspan="5">No data loaded yet.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
+
 </main>
 
 <script>
-  const SUPABASE_URL = "https://dpjvxmrpkaajqbckmwje.supabase.co";
-  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRwanZ4bXJwa2FhanFiY2ttd2plIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxODU3MzIsImV4cCI6MjExMjc2MTczMn0.Eha25hgaLhfFz_JtOMnSSiphrD7Du5oyyGjDxRT_RdA";
+  const SUPABASE_URL = "PASTE_YOUR_SUPABASE_PROJECT_URL";
+  const SUPABASE_KEY = "PASTE_YOUR_SUPABASE_ANON_KEY";
 
   const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
   );
 
-  async function checkAdminAccess() {
-    const status = document.getElementById("status");
+  const status = document.getElementById("status");
+  const contactsStatus = document.getElementById("contactsStatus");
+  const contactsBody = document.getElementById("contactsBody");
+  const refreshButton = document.getElementById("refreshContacts");
+
+  async function loadContacts() {
+    contactsStatus.textContent = "Loading enquiries...";
+    refreshButton.disabled = true;
 
     try {
-      const { data: sessionData, error: sessionError } =
+      const { data, error } =
         await supabaseClient.auth.getSession();
 
-      if (sessionError) throw sessionError;
+      if (error) throw error;
 
-      const session = sessionData.session;
+      const session = data.session;
 
       if (!session) {
         window.location.replace("admin.html");
         return;
       }
 
-      const { data: admin, error } = await supabaseClient
-        .from("admin_users")
-        .select("email, role")
-        .eq("id", session.user.id)
-        .maybeSingle();
+      const response = await fetch("/api/admin/contacts", {
+        method: "GET",
+        headers: {
+          "Authorization": "Bearer " + session.access_token
+        },
+        cache: "no-store"
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Could not load enquiries.");
+      }
+
+      contactsBody.replaceChildren();
+
+      if (!result.contacts || result.contacts.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 5;
+        cell.textContent = "No contact enquiries found.";
+
+        row.appendChild(cell);
+        contactsBody.appendChild(row);
+
+        contactsStatus.textContent = "No enquiries yet.";
+        return;
+      }
+
+      result.contacts.forEach(contact => {
+        const row = document.createElement("tr");
+
+        const values = [
+          contact.created_at
+            ? new Date(contact.created_at).toLocaleString()
+            : "Unknown",
+          contact.name,
+          contact.email,
+          contact.subject,
+          contact.message
+        ];
+
+        values.forEach((value, index) => {
+          const cell = document.createElement("td");
+          cell.textContent = value || "";
+
+          if (index === 4) {
+            cell.className = "message-cell";
+          }
+
+          row.appendChild(cell);
+        });
+
+        contactsBody.appendChild(row);
+      });
+
+      contactsStatus.textContent =
+        result.contacts.length + " enquiries loaded.";
+
+    } catch (error) {
+      console.error(error);
+      contactsStatus.textContent = error.message;
+    } finally {
+      refreshButton.disabled = false;
+    }
+  }
+
+  async function checkAdminAccess() {
+    try {
+      const { data, error } =
+        await supabaseClient.auth.getSession();
 
       if (error) throw error;
+
+      const session = data.session;
+
+      if (!session) {
+        window.location.replace("admin.html");
+        return;
+      }
+
+      const { data: admin, error: adminError } =
+        await supabaseClient
+          .from("admin_users")
+          .select("email, role")
+          .eq("id", session.user.id)
+          .maybeSingle();
+
+      if (adminError) throw adminError;
 
       if (!admin) {
         await supabaseClient.auth.signOut();
@@ -152,23 +327,27 @@
       status.textContent = "Administrator access verified.";
       status.style.color = "#4ade80";
 
+      await loadContacts();
+
     } catch (error) {
       console.error(error);
-      status.textContent =
-        "Could not verify access. Please check your connection and configuration.";
+      status.textContent = error.message;
     }
   }
 
-  document.getElementById("logoutButton").addEventListener("click", async () => {
-    const { error } = await supabaseClient.auth.signOut();
+  refreshButton.addEventListener("click", loadContacts);
 
-    if (error) {
-      alert("Logout failed. Please try again.");
-      return;
-    }
+  document.getElementById("logoutButton")
+    .addEventListener("click", async () => {
+      const { error } = await supabaseClient.auth.signOut();
 
-    window.location.replace("admin.html");
-  });
+      if (error) {
+        alert("Logout failed. Please try again.");
+        return;
+      }
+
+      window.location.replace("admin.html");
+    });
 
   checkAdminAccess();
 </script>
