@@ -205,7 +205,7 @@
     <div class="table-wrap"><table style="min-width:650px"><thead id="contentHead"></thead><tbody id="contentBody"><tr><td>Choose a section to load its records.</td></tr></tbody></table></div>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="contactsPanel">
     <div class="section-heading">
       <div>
         <h2>Contact Enquiries</h2>
@@ -445,6 +445,10 @@
         ["status","Approval status","select",false,["pending","approved","rejected"]]
       ], columns:["name","website_url","status"]
     },
+    administrators: {
+      title: "Administrators", description: "View accounts authorized to access the ZENXITA admin area.",
+      fields: [], columns:["email","role","created_at"]
+    },
     newsletter: {
       title: "Newsletter subscribers", description: "View subscribers and remove records when necessary.",
       fields: [], columns:["email","is_active","subscribed_at"]
@@ -490,7 +494,7 @@
     contentPanel.hidden=false;
     contentTitle.textContent=config.title;
     contentDescription.textContent=config.description;
-    document.getElementById("addContentButton").hidden=type==="newsletter";
+    document.getElementById("addContentButton").hidden=type==="newsletter" || type==="administrators";
     hideContentForm();
     contentStatus.textContent="Loading "+config.title.toLowerCase()+"...";
     contentHead.replaceChildren(); contentBody.replaceChildren();
@@ -508,8 +512,8 @@
         const row=document.createElement("tr");
         config.columns.forEach(key=>{const cell=document.createElement("td");let value=item[key];if(key==="subscribed_at"||key==="published_at") value=value?new Date(value).toLocaleString():"—";if(key==="is_active"||key==="featured")value=value?"Yes":"No";cell.textContent=value??"—";row.appendChild(cell);});
         const actions=document.createElement("td");
-        if(type!=="newsletter"){const edit=document.createElement("button");edit.className="table-action";edit.textContent="Edit";edit.addEventListener("click",()=>showContentForm(item));actions.appendChild(edit);}
-        const remove=document.createElement("button");remove.className="table-action";remove.style.background="#991b1b";remove.textContent="Delete";remove.addEventListener("click",()=>deleteContent(type,item.id));actions.appendChild(remove);
+        if(type!=="newsletter" && type!=="administrators"){const edit=document.createElement("button");edit.className="table-action";edit.textContent="Edit";edit.addEventListener("click",()=>showContentForm(item));actions.appendChild(edit);}
+        if(type!=="administrators"){const remove=document.createElement("button");remove.className="table-action";remove.style.background="#991b1b";remove.textContent="Delete";remove.addEventListener("click",()=>deleteContent(type,item.id));actions.appendChild(remove);} else { actions.textContent="Protected"; }
         row.appendChild(actions);contentBody.appendChild(row);
       });
       contentStatus.textContent=items.length+" record(s) loaded.";
@@ -527,7 +531,7 @@
   }
 
   document.querySelectorAll(".section-card").forEach(card=>{
-    const open=()=>{const type=card.dataset.section;if(type==="contacts"){contentPanel.hidden=true;document.querySelector(".panel").scrollIntoView({behavior:"smooth"});return;}if(type==="administrators"){contentPanel.hidden=false;contentTitle.textContent="Administrators";contentDescription.textContent="Administrator account management is restricted to the owner and is the next module to connect.";contentStatus.textContent="This module is not enabled yet.";hideContentForm();return;}loadContent(type);contentPanel.scrollIntoView({behavior:"smooth"});};
+    const open=()=>{const type=card.dataset.section;if(type==="contacts"){contentPanel.hidden=true;document.getElementById("contactsPanel").scrollIntoView({behavior:"smooth"});return;}if(type==="administrators"){loadContent(type);contentPanel.scrollIntoView({behavior:"smooth"});return;}loadContent(type);contentPanel.scrollIntoView({behavior:"smooth"});};
     card.addEventListener("click",open);card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open();}});
   });
   document.getElementById("addContentButton").addEventListener("click",()=>showContentForm(null));
