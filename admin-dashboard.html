@@ -446,8 +446,11 @@
       ], columns:["name","website_url","status"]
     },
     administrators: {
-      title: "Administrators", description: "View accounts authorized to access the ZENXITA admin area.",
-      fields: [], columns:["email","role","created_at"]
+      title: "Administrators", description: "Invite staff, assign roles, and revoke access. Only the Owner can manage administrator accounts.",
+      fields: [
+        ["email","Email address","email",true],
+        ["role","Administrator role","select",true,["editor","admin"]]
+      ], columns:["email","role","created_at"]
     },
     newsletter: {
       title: "Newsletter subscribers", description: "View subscribers and remove records when necessary.",
@@ -479,6 +482,7 @@
       if(required) input.required=true;
       if(record && record[key]!==undefined) input.value=String(record[key]??"");
       else if(key==="status") input.value=activeContentType==="partners"?"pending":"draft";
+      if(activeContentType==="administrators" && key==="email" && record) input.disabled=true;
       else if(key==="featured") input.value="false";
       wrap.appendChild(input); contentFields.appendChild(wrap);
     });
@@ -494,7 +498,7 @@
     contentPanel.hidden=false;
     contentTitle.textContent=config.title;
     contentDescription.textContent=config.description;
-    document.getElementById("addContentButton").hidden=type==="newsletter" || type==="administrators";
+    document.getElementById("addContentButton").hidden=type==="newsletter" || (type==="administrators" && currentAdminRole!=="owner");
     hideContentForm();
     contentStatus.textContent="Loading "+config.title.toLowerCase()+"...";
     contentHead.replaceChildren(); contentBody.replaceChildren();
@@ -503,7 +507,8 @@
     const actionTh=document.createElement("th");actionTh.textContent="Actions";headRow.appendChild(actionTh);contentHead.appendChild(headRow);
     try {
       const headers=await contentAuthHeaders();
-      const response=await fetch("/api/admin/content?type="+encodeURIComponent(type),{headers,cache:"no-store"});
+      const endpoint=type==="administrators"?"/api/admin/administrators":"/api/admin/content?type="+encodeURIComponent(type);
+      const response=await fetch(endpoint,{headers,cache:"no-store"});
       const result=await response.json();
       if(!response.ok) throw new Error(result.error||"Could not load records.");
       const items=result.items||[];
@@ -512,8 +517,9 @@
         const row=document.createElement("tr");
         config.columns.forEach(key=>{const cell=document.createElement("td");let value=item[key];if(key==="subscribed_at"||key==="published_at") value=value?new Date(value).toLocaleString():"—";if(key==="is_active"||key==="featured")value=value?"Yes":"No";cell.textContent=value??"—";row.appendChild(cell);});
         const actions=document.createElement("td");
-        if(type!=="newsletter" && type!=="administrators"){const edit=document.createElement("button");edit.className="table-action";edit.textContent="Edit";edit.addEventListener("click",()=>showContentForm(item));actions.appendChild(edit);}
-        if(type!=="administrators"){const remove=document.createElement("button");remove.className="table-action";remove.style.background="#991b1b";remove.textContent="Delete";remove.addEventListener("click",()=>deleteContent(type,item.id));actions.appendChild(remove);} else { actions.textContent="Protected"; }
+        if(type==="administrators" && currentAdminRole==="owner" && item.role!=="owner"){const edit=document.createElement("button");edit.className="table-action";edit.textContent="Change role";edit.addEventListener("click",()=>showContentForm(item));actions.appendChild(edit);const remove=document.createElement("button");remove.className="table-action";remove.style.background="#991b1b";remove.textContent="Revoke access";remove.addEventListener("click",()=>deleteContent(type,item.id));actions.appendChild(remove);}
+        else if(type!=="newsletter" && type!=="administrators"){const edit=document.createElement("button");edit.className="table-action";edit.textContent="Edit";edit.addEventListener("click",()=>showContentForm(item));actions.appendChild(edit);const remove=document.createElement("button");remove.className="table-action";remove.style.background="#991b1b";remove.textContent="Delete";remove.addEventListener("click",()=>deleteContent(type,item.id));actions.appendChild(remove);}
+        else if(type==="administrators"){actions.textContent="Protected";}
         row.appendChild(actions);contentBody.appendChild(row);
       });
       contentStatus.textContent=items.length+" record(s) loaded.";
@@ -521,10 +527,11 @@
   }
 
   async function deleteContent(type,id) {
-    if(!confirm("Delete this record? This cannot be undone.")) return;
+    if(!confirm(type==="administrators"?"Revoke this person's administrator access and delete their login account? This cannot be undone.":"Delete this record? This cannot be undone.")) return;
     try {
       const headers=await contentAuthHeaders();
-      const response=await fetch("/api/admin/content?type="+encodeURIComponent(type)+"&id="+encodeURIComponent(id),{method:"DELETE",headers});
+      const endpoint=type==="administrators"?"/api/admin/administrators?id="+encodeURIComponent(id):"/api/admin/content?type="+encodeURIComponent(type)+"&id="+encodeURIComponent(id);
+      const response=await fetch(endpoint,{method:"DELETE",headers});
       const result=await response.json();if(!response.ok)throw new Error(result.error||"Delete failed.");
       await loadContent(type);
     } catch(error){contentStatus.textContent=error.message;}
@@ -541,14 +548,18 @@
     event.preventDefault();
     try {
       const config=contentConfigs[activeContentType];const record={};
-      config.fields.forEach(([key,,type])=>{const value=document.getElementById("field_"+key).value;record[key]=key==="featured"?value==="true":value;});
+      config.fields.forEach(([key,,type])=>{const input=document.getElementById("field_"+key);const value=input.value;record[key]=key==="featured"?value==="true":value;});
       const headers=await contentAuthHeaders();const id=contentItemId.value;
-      const response=await fetch("/api/admin/content",{method:id?"PATCH":"POST",headers,body:JSON.stringify({type:activeContentType,id:id||undefined,record})});
+      const isAdminSection=activeContentType==="administrators";
+      const payload=isAdminSection?(id?{id,role:record.role}:{email:record.email,role:record.role}):{type:activeContentType,id:id||undefined,record};
+      const endpoint=isAdminSection?"/api/admin/administrators":"/api/admin/content";
+      const response=await fetch(endpoint,{method:id?"PATCH":"POST",headers,body:JSON.stringify(payload)});
       const result=await response.json();if(!response.ok)throw new Error(result.error||"Save failed.");
       hideContentForm();await loadContent(activeContentType);
     } catch(error){contentStatus.textContent=error.message;}
   });
 
+  let currentAdminRole = "";
   async function checkAdminAccess() {
     try {
       const { data, error } =
@@ -581,8 +592,13 @@
       document.getElementById("adminEmail").textContent =
         "Signed in as: " + (admin.email || session.user.email);
 
+      currentAdminRole = admin.role;
       document.getElementById("adminRole").textContent =
         "Role: " + admin.role;
+      if (admin.role !== "owner") {
+        const adminCard = document.querySelector('[data-section="administrators"]');
+        if (adminCard) adminCard.hidden = true;
+      }
 
       status.textContent = "Administrator access verified.";
       status.style.color = "#4ade80";
