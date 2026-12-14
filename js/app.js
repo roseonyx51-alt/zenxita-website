@@ -70,6 +70,58 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // PUBLIC COMPANY SETTINGS
+  async function applyCompanySettings() {
+    try {
+      const response = await fetch("/api/site-settings", { cache: "no-store" });
+      if (!response.ok) return;
+      const result = await response.json();
+      const settings = result.settings || {};
+      const companyName = document.getElementById("companyName");
+      if (companyName && settings.company_name) companyName.textContent = settings.company_name;
+      const phone = document.getElementById("companyPhone");
+      if (phone && settings.contact_phone) {
+        phone.textContent = settings.contact_phone;
+        phone.href = "tel:" + settings.contact_phone.replace(/[^+0-9]/g, "");
+      }
+      const email = document.getElementById("companyEmail");
+      if (email) {
+        if (settings.contact_email) {
+          email.textContent = settings.contact_email;
+          email.innerHTML = "";
+          const link = document.createElement("a");
+          link.href = "mailto:" + settings.contact_email;
+          link.textContent = settings.contact_email;
+          email.appendChild(link);
+        } else {
+          email.textContent = "Email address to be announced.";
+        }
+      }
+      const socialLinks = [
+        ["companyLinkedIn", settings.linkedin_url],
+        ["companyInstagram", settings.instagram_url],
+        ["companyX", settings.x_url]
+      ];
+      socialLinks.forEach(([id, url]) => {
+        const link = document.getElementById(id);
+        if (link) {
+          if (url) {
+            link.href = url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+          } else {
+            link.removeAttribute("href");
+          }
+        }
+      });
+      if (settings.company_name) document.title = document.title.replace("ZENXITA", settings.company_name);
+    } catch (error) {
+      console.warn("Company settings could not be loaded.");
+    }
+  }
+
+  applyCompanySettings();
+
   // CURRENT YEAR
   const year = document.querySelector("#currentYear");
 
