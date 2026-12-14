@@ -115,6 +115,26 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
       if (settings.company_name) document.title = document.title.replace("ZENXITA", settings.company_name);
+      if (settings.seo_title) document.title = settings.seo_title;
+      const setMeta = (selector, attribute, value) => {
+        if (!value) return;
+        let tag = document.head.querySelector(selector);
+        if (!tag) {
+          tag = document.createElement("meta");
+          const parts = selector.match(/\[(name|property)="([^"]+)"\]/);
+          if (parts) tag.setAttribute(parts[1], parts[2]);
+          document.head.appendChild(tag);
+        }
+        tag.setAttribute("content", value);
+      };
+      setMeta('meta[name="description"]', "name", settings.seo_description);
+      setMeta('meta[property="og:title"]', "property", settings.seo_title || settings.company_name);
+      setMeta('meta[property="og:description"]', "property", settings.seo_description);
+      setMeta('meta[property="og:image"]', "property", settings.og_image_url);
+      setMeta('meta[name="twitter:card"]', "name", settings.og_image_url ? "summary_large_image" : "summary");
+      setMeta('meta[name="twitter:title"]', "name", settings.seo_title || settings.company_name);
+      setMeta('meta[name="twitter:description"]', "name", settings.seo_description);
+      setMeta('meta[name="twitter:image"]', "name", settings.og_image_url);
     } catch (error) {
       console.warn("Company settings could not be loaded.");
     }
