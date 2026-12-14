@@ -66,7 +66,7 @@ export default async function handler(req, res) {
       throw new Error("Could not save enquiry.");
     }
 
-    const { EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY } = process.env;
+    const { EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY, EMAILJS_PRIVATE_KEY } = process.env;
 
     if (EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && EMAILJS_PUBLIC_KEY) {
       try {
@@ -77,6 +77,7 @@ export default async function handler(req, res) {
             service_id: EMAILJS_SERVICE_ID,
             template_id: EMAILJS_TEMPLATE_ID,
             user_id: EMAILJS_PUBLIC_KEY,
+            accessToken: EMAILJS_PRIVATE_KEY,
             template_params: {
               name: enquiry.name,
               email: enquiry.email,
