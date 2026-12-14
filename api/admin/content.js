@@ -17,6 +17,9 @@ const TABLES = {
     required: ["name"],
     order: "created_at.desc"
   },
+  administrators: {
+    table: "admin_users", columns: [], required: [], order: "created_at.desc", readOnly: true
+  },
   newsletter: {
     table: "newsletter_subscribers",
     columns: ["email", "is_active"],
