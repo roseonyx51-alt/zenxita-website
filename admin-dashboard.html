@@ -142,6 +142,13 @@
     .table-action { padding:7px 10px; margin:2px; }
 
 
+    .overview-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:14px; }
+    .overview-card { background:#0b1428; border:1px solid #26344d; border-radius:10px; padding:16px; }
+    .overview-card p { color:#94a3b8; margin:0 0 8px; font-size:13px; }
+    .overview-card strong { display:block; color:#f8fafc; font-size:28px; }
+    .overview-top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+    #overviewStatus { color:#94a3b8; font-size:13px; }
+
     .modal-content p {
       line-height: 1.6;
       overflow-wrap: anywhere;
@@ -177,6 +184,26 @@
     <p id="adminEmail" class="muted">Checking account...</p>
     <p id="adminRole" class="muted"></p>
     <p id="status">Verifying administrator access...</p>
+  </section>
+
+  <section class="panel" id="overviewPanel">
+    <div class="overview-top">
+      <div>
+        <h2>Dashboard Overview</h2>
+        <p class="muted">Live summary of ZENXITA website activity.</p>
+      </div>
+      <button id="refreshOverview">Refresh overview</button>
+    </div>
+    <p id="overviewStatus" role="status">Loading dashboard statistics...</p>
+    <div class="overview-grid">
+      <div class="overview-card"><p>Contact enquiries</p><strong id="statEnquiries">—</strong></div>
+      <div class="overview-card"><p>Active subscribers</p><strong id="statSubscribers">—</strong></div>
+      <div class="overview-card"><p>Total products</p><strong id="statProducts">—</strong></div>
+      <div class="overview-card"><p>Published products</p><strong id="statPublishedProducts">—</strong></div>
+      <div class="overview-card"><p>Published news</p><strong id="statNews">—</strong></div>
+      <div class="overview-card"><p>Approved partners</p><strong id="statPartners">—</strong></div>
+      <div class="overview-card"><p>Administrator accounts</p><strong id="statAdministrators">—</strong></div>
+    </div>
   </section>
 
   <section class="grid" id="adminSections">
@@ -559,6 +586,46 @@
     } catch(error){contentStatus.textContent=error.message;}
   });
 
+  async function loadOverview() {
+    const overviewStatus = document.getElementById("overviewStatus");
+    const refreshOverview = document.getElementById("refreshOverview");
+    overviewStatus.textContent = "Loading dashboard statistics...";
+    refreshOverview.disabled = true;
+    try {
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) throw error;
+      if (!data.session) {
+        window.location.replace("admin.html");
+        return;
+      }
+      const response = await fetch("/api/admin/overview", {
+        headers: { "Authorization": "Bearer " + data.session.access_token },
+        cache: "no-store"
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not load dashboard statistics.");
+      const stats = result.stats || {};
+      const values = {
+        statEnquiries: stats.enquiries,
+        statSubscribers: stats.subscribers,
+        statProducts: stats.products,
+        statPublishedProducts: stats.publishedProducts,
+        statNews: stats.news,
+        statPartners: stats.approvedPartners,
+        statAdministrators: stats.administrators
+      };
+      Object.entries(values).forEach(([id, value]) => {
+        document.getElementById(id).textContent = Number(value ?? 0).toLocaleString();
+      });
+      overviewStatus.textContent = "Updated " + new Date(result.updatedAt || Date.now()).toLocaleString();
+    } catch (error) {
+      console.error(error);
+      overviewStatus.textContent = error.message || "Could not load dashboard statistics.";
+    } finally {
+      refreshOverview.disabled = false;
+    }
+  }
+
   let currentAdminRole = "";
   async function checkAdminAccess() {
     try {
@@ -603,6 +670,7 @@
       status.textContent = "Administrator access verified.";
       status.style.color = "#4ade80";
 
+      await loadOverview();
       await loadContacts();
 
     } catch (error) {
@@ -612,6 +680,7 @@
   }
 
   refreshButton.addEventListener("click", loadContacts);
+  document.getElementById("refreshOverview").addEventListener("click", loadOverview);
   document.getElementById("closeModal")
     .addEventListener("click", closeMessage);
 
