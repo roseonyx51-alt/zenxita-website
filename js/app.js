@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // MOBILE NAVIGATION
   const menuButton = document.querySelector(".menu-toggle");
-  const navigation = document.querySelector(".nav-links");
+  const navigation = document.querySelector("#navigation");
 
   if (menuButton && navigation) {
     menuButton.addEventListener("click", () => {
@@ -30,7 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const themeButton = document.querySelector(".theme-toggle");
 
   function applyTheme(theme) {
-    document.documentElement.classList.toggle(
+    document.body.classList.toggle(
       "light-theme",
       theme === "light"
     );
@@ -56,7 +56,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (themeButton) {
     themeButton.addEventListener("click", () => {
       const nextTheme =
-        document.documentElement.classList.contains("light-theme")
+        document.body.classList.contains("light-theme")
           ? "dark"
           : "light";
 
@@ -162,7 +162,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // COOKIE NOTICE
   const cookieNotice = document.querySelector(".cookie-notice");
-  const cookieButton = document.querySelector(".cookie-accept");
+  const cookieButton = document.querySelector("#acceptCookies");
 
   let noticeAccepted = false;
 
@@ -182,3 +182,15 @@ document.addEventListener("DOMContentLoaded", () => {
       cookieNotice.hidden = true;
 
       try {
+        localStorage.setItem("zenxita-cookie-notice", "accepted");
+      } catch (error) {
+        console.warn("Could not save cookie preference.");
+      }
+      cookieNotice.classList.remove("show");
+    });
+  }
+
+  if (cookieNotice && !noticeAccepted) {
+    cookieNotice.classList.add("show");
+  }
+});
