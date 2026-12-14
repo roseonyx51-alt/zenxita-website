@@ -149,6 +149,16 @@
     .overview-top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
     #overviewStatus { color:#94a3b8; font-size:13px; }
 
+    .activity-list { display:flex; flex-direction:column; gap:0; margin-top:12px; }
+    .activity-item { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:14px 0; border-bottom:1px solid #26344d; }
+    .activity-item:last-child { border-bottom:0; }
+    .activity-main { min-width:0; }
+    .activity-type { color:#60a5fa; font-size:12px; font-weight:bold; text-transform:uppercase; letter-spacing:.04em; }
+    .activity-title { color:#f8fafc; font-weight:bold; margin:5px 0; overflow-wrap:anywhere; }
+    .activity-detail { color:#94a3b8; font-size:13px; overflow-wrap:anywhere; }
+    .activity-date { color:#94a3b8; font-size:12px; white-space:nowrap; text-align:right; }
+    @media (max-width:600px) { .activity-item { flex-direction:column; gap:6px; } .activity-date { text-align:left; white-space:normal; } }
+
     .modal-content p {
       line-height: 1.6;
       overflow-wrap: anywhere;
@@ -203,6 +213,20 @@
       <div class="overview-card"><p>Published news</p><strong id="statNews">—</strong></div>
       <div class="overview-card"><p>Approved partners</p><strong id="statPartners">—</strong></div>
       <div class="overview-card"><p>Administrator accounts</p><strong id="statAdministrators">—</strong></div>
+    </div>
+  </section>
+
+  <section class="panel" id="activityPanel">
+    <div class="overview-top">
+      <div>
+        <h2>Recent Activity</h2>
+        <p class="muted">Latest enquiries, subscribers and content updates.</p>
+      </div>
+      <button id="refreshActivity">Refresh activity</button>
+    </div>
+    <p id="activityStatus" role="status">Loading recent activity...</p>
+    <div class="activity-list" id="activityList">
+      <p class="muted">Recent activity will appear here.</p>
     </div>
   </section>
 
@@ -626,6 +650,64 @@
     }
   }
 
+  async function loadRecentActivity() {
+    const activityStatus = document.getElementById("activityStatus");
+    const activityList = document.getElementById("activityList");
+    const refreshActivity = document.getElementById("refreshActivity");
+    activityStatus.textContent = "Loading recent activity...";
+    refreshActivity.disabled = true;
+    try {
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) throw error;
+      if (!data.session) {
+        window.location.replace("admin.html");
+        return;
+      }
+      const response = await fetch("/api/admin/activity", {
+        headers: { "Authorization": "Bearer " + data.session.access_token },
+        cache: "no-store"
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not load recent activity.");
+      activityList.replaceChildren();
+      const activities = result.activities || [];
+      if (!activities.length) {
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "No recent activity yet.";
+        activityList.appendChild(empty);
+      } else {
+        activities.forEach(item => {
+          const row = document.createElement("div");
+          row.className = "activity-item";
+          const main = document.createElement("div");
+          main.className = "activity-main";
+          const type = document.createElement("div");
+          type.className = "activity-type";
+          type.textContent = item.type || "Activity";
+          const title = document.createElement("div");
+          title.className = "activity-title";
+          title.textContent = item.title || "Untitled activity";
+          const detail = document.createElement("div");
+          detail.className = "activity-detail";
+          detail.textContent = item.detail || "";
+          main.append(type, title, detail);
+          const date = document.createElement("div");
+          date.className = "activity-date";
+          date.textContent = item.createdAt ? new Date(item.createdAt).toLocaleString() : "";
+          row.append(main, date);
+          activityList.appendChild(row);
+        });
+      }
+      activityStatus.textContent = "Updated " + new Date(result.updatedAt || Date.now()).toLocaleString();
+    } catch (error) {
+      console.error(error);
+      activityStatus.textContent = error.message || "Could not load recent activity.";
+    } finally {
+      refreshActivity.disabled = false;
+    }
+  }
+
   let currentAdminRole = "";
   async function checkAdminAccess() {
     try {
@@ -671,6 +753,7 @@
       status.style.color = "#4ade80";
 
       await loadOverview();
+      await loadRecentActivity();
       await loadContacts();
 
     } catch (error) {
@@ -681,6 +764,7 @@
 
   refreshButton.addEventListener("click", loadContacts);
   document.getElementById("refreshOverview").addEventListener("click", loadOverview);
+  document.getElementById("refreshActivity").addEventListener("click", loadRecentActivity);
   document.getElementById("closeModal")
     .addEventListener("click", closeMessage);
 
