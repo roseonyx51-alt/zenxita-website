@@ -86,7 +86,10 @@ export default async function handler(req, res) {
           })
         });
 
-        if (!emailResponse.ok) throw new Error("Email notification failed.");
+        if (!emailResponse.ok) {
+          const emailErrorBody = await emailResponse.text();
+          console.error("EmailJS notification failed:", emailResponse.status, emailErrorBody);
+        }
       } catch (emailError) {
         console.error("Email notification error:", emailError.message);
       }
