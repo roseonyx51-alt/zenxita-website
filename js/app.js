@@ -153,6 +153,84 @@ document.addEventListener("DOMContentLoaded", () => {
 
   applyCompanySettings();
 
+  // CONTACT FORM SUBMISSION
+  const contactForm = document.getElementById("contactForm");
+  const contactStatus = document.getElementById("contactMessageStatus");
+
+  if (contactForm && contactStatus) {
+    contactForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submitButton = contactForm.querySelector('button[type="submit"]');
+      const originalText = submitButton ? submitButton.textContent : "";
+      contactStatus.textContent = "Sending your enquiry...";
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Sending...";
+      }
+
+      try {
+        const formData = new FormData(contactForm);
+        const response = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.fromEntries(formData.entries()))
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Unable to send your enquiry.");
+        }
+        contactStatus.textContent = result.message || "Your enquiry has been received.";
+        contactForm.reset();
+      } catch (error) {
+        contactStatus.textContent = error.message || "We could not send your enquiry. Please try again.";
+      } finally {
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.textContent = originalText;
+        }
+      }
+    });
+  }
+
+  // NEWSLETTER FORM SUBMISSION
+  const newsletterForm = document.getElementById("newsletterForm");
+  const newsletterStatus = document.getElementById("newsletterStatus");
+
+  if (newsletterForm && newsletterStatus) {
+    newsletterForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submitButton = newsletterForm.querySelector('button[type="submit"]');
+      const originalText = submitButton ? submitButton.textContent : "";
+      newsletterStatus.textContent = "Submitting...";
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Submitting...";
+      }
+
+      try {
+        const formData = new FormData(newsletterForm);
+        const response = await fetch("/api/newsletter", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.fromEntries(formData.entries()))
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Unable to subscribe right now.");
+        }
+        newsletterStatus.textContent = result.message || "Thank you for subscribing.";
+        newsletterForm.reset();
+      } catch (error) {
+        newsletterStatus.textContent = error.message || "Something went wrong. Please try again.";
+      } finally {
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.textContent = originalText;
+        }
+      }
+    });
+  }
+
   // CURRENT YEAR
   const year = document.querySelector("#currentYear");
 
