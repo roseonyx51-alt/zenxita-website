@@ -237,6 +237,7 @@
     <div class="card section-card" data-section="news" role="button" tabindex="0"><h3>News</h3><p class="muted">Manage company announcements.</p></div>
     <div class="card section-card" data-section="partners" role="button" tabindex="0"><h3>Partners</h3><p class="muted">Manage partnership records.</p></div>
     <div class="card section-card" data-section="administrators" role="button" tabindex="0"><h3>Administrators</h3><p class="muted">Administrator accounts (owner controls).</p></div>
+    <div class="card section-card" data-section="settings" role="button" tabindex="0"><h3>Website Settings</h3><p class="muted">Update company details and social links.</p></div>
   </section>
 
   <section class="panel" id="contentPanel" hidden>
@@ -254,6 +255,28 @@
       </div>
     </form>
     <div class="table-wrap"><table style="min-width:650px"><thead id="contentHead"></thead><tbody id="contentBody"><tr><td>Choose a section to load its records.</td></tr></tbody></table></div>
+  </section>
+
+  <section class="panel" id="settingsPanel" hidden>
+    <div class="section-heading">
+      <div><h2>Website Settings</h2><p class="muted">Changes here update the public ZENXITA website. Only the Owner and Admin can save changes.</p></div>
+      <button type="button" id="reloadSettingsButton">Reload settings</button>
+    </div>
+    <p id="settingsStatus" role="status">Load your current website settings.</p>
+    <form id="settingsForm">
+      <div class="grid" style="margin-top:16px">
+        <div class="content-field"><label for="setting_company_name">Company name</label><input id="setting_company_name" maxlength="100" required></div>
+        <div class="content-field"><label for="setting_tagline">Company tagline</label><input id="setting_tagline" maxlength="180" required></div>
+        <div class="content-field"><label for="setting_contact_phone">Contact phone</label><input id="setting_contact_phone" maxlength="40" placeholder="+234..."></div>
+        <div class="content-field"><label for="setting_contact_email">Contact email</label><input id="setting_contact_email" type="email" maxlength="150" placeholder="hello@example.com"></div>
+        <div class="content-field"><label for="setting_linkedin_url">LinkedIn URL</label><input id="setting_linkedin_url" type="url" maxlength="500" placeholder="https://..."></div>
+        <div class="content-field"><label for="setting_instagram_url">Instagram URL</label><input id="setting_instagram_url" type="url" maxlength="500" placeholder="https://..."></div>
+        <div class="content-field"><label for="setting_x_url">X (Twitter) URL</label><input id="setting_x_url" type="url" maxlength="500" placeholder="https://..."></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+        <button type="submit" id="saveSettingsButton">Save website settings</button>
+      </div>
+    </form>
   </section>
 
   <section class="panel" id="contactsPanel">
@@ -589,7 +612,7 @@
   }
 
   document.querySelectorAll(".section-card").forEach(card=>{
-    const open=()=>{const type=card.dataset.section;if(type==="contacts"){contentPanel.hidden=true;document.getElementById("contactsPanel").scrollIntoView({behavior:"smooth"});return;}if(type==="administrators"){loadContent(type);contentPanel.scrollIntoView({behavior:"smooth"});return;}loadContent(type);contentPanel.scrollIntoView({behavior:"smooth"});};
+    const open=()=>{const type=card.dataset.section;if(type==="settings"){settingsPanel.hidden=false;loadWebsiteSettings();settingsPanel.scrollIntoView({behavior:"smooth"});return;}if(type==="contacts"){contentPanel.hidden=true;document.getElementById("contactsPanel").scrollIntoView({behavior:"smooth"});return;}if(type==="administrators"){loadContent(type);contentPanel.scrollIntoView({behavior:"smooth"});return;}loadContent(type);contentPanel.scrollIntoView({behavior:"smooth"});};
     card.addEventListener("click",open);card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open();}});
   });
   document.getElementById("addContentButton").addEventListener("click",()=>showContentForm(null));
@@ -708,6 +731,67 @@
     }
   }
 
+  const settingsPanel = document.getElementById("settingsPanel");
+  const settingsStatus = document.getElementById("settingsStatus");
+  const settingsFields = ["company_name","tagline","contact_phone","contact_email","linkedin_url","instagram_url","x_url"];
+
+  async function settingsHeaders() {
+    const { data, error } = await supabaseClient.auth.getSession();
+    if (error) throw error;
+    if (!data.session) {
+      window.location.replace("admin.html");
+      throw new Error("Please sign in again.");
+    }
+    return { "Authorization": "Bearer " + data.session.access_token, "Content-Type": "application/json" };
+  }
+
+  async function loadWebsiteSettings() {
+    settingsStatus.textContent = "Loading website settings...";
+    try {
+      const headers = await settingsHeaders();
+      const response = await fetch("/api/admin/settings", { headers, cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not load website settings.");
+      settingsFields.forEach(key => {
+        document.getElementById("setting_" + key).value = result.settings?.[key] || "";
+      });
+      settingsStatus.textContent = result.updatedAt
+        ? "Last saved: " + new Date(result.updatedAt).toLocaleString()
+        : "Default settings loaded.";
+    } catch (error) {
+      settingsStatus.textContent = error.message || "Could not load website settings.";
+    }
+  }
+
+  async function saveWebsiteSettings(event) {
+    event.preventDefault();
+    const button = document.getElementById("saveSettingsButton");
+    button.disabled = true;
+    settingsStatus.textContent = "Saving website settings...";
+    try {
+      const settings = {};
+      settingsFields.forEach(key => {
+        settings[key] = document.getElementById("setting_" + key).value.trim();
+      });
+      const headers = await settingsHeaders();
+      const response = await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({ settings })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not save website settings.");
+      settingsStatus.textContent = "Settings saved successfully. The public website may take up to one minute to show the changes.";
+    } catch (error) {
+      settingsStatus.textContent = error.message || "Could not save website settings.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  document.getElementById("settingsForm").addEventListener("submit", saveWebsiteSettings);
+  document.getElementById("reloadSettingsButton").addEventListener("click", loadWebsiteSettings);
+
   let currentAdminRole = "";
   async function checkAdminAccess() {
     try {
@@ -744,6 +828,7 @@
       currentAdminRole = admin.role;
       document.getElementById("adminRole").textContent =
         "Role: " + admin.role;
+      if (!["owner","admin"].includes(admin.role)) { const settingsCard = document.querySelector('[data-section="settings"]'); if (settingsCard) settingsCard.hidden = true; }
       if (admin.role !== "owner") {
         const adminCard = document.querySelector('[data-section="administrators"]');
         if (adminCard) adminCard.hidden = true;
