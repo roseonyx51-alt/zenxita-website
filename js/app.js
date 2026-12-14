@@ -79,6 +79,17 @@ document.addEventListener("DOMContentLoaded", () => {
       const settings = result.settings || {};
       const companyName = document.getElementById("companyName");
       if (companyName && settings.company_name) companyName.textContent = settings.company_name;
+
+      const homepageTitle = document.getElementById("homepageTitle");
+      if (homepageTitle && settings.homepage_title) homepageTitle.textContent = settings.homepage_title;
+      const homepageTitleAccent = document.getElementById("homepageTitleAccent");
+      if (homepageTitleAccent && settings.homepage_title_accent) homepageTitleAccent.textContent = settings.homepage_title_accent;
+      const homepageDescription = document.getElementById("homepageDescription");
+      if (homepageDescription && settings.homepage_description) homepageDescription.textContent = settings.homepage_description;
+      const homepageCtaText = document.getElementById("homepageCtaText");
+      if (homepageCtaText && settings.homepage_cta_text) homepageCtaText.textContent = settings.homepage_cta_text;
+      const homepageCta = document.getElementById("homepageCta");
+      if (homepageCta && settings.homepage_cta_url) homepageCta.href = settings.homepage_cta_url;
       const phone = document.getElementById("companyPhone");
       if (phone && settings.contact_phone) {
         phone.textContent = settings.contact_phone;
