@@ -272,6 +272,9 @@
         <div class="content-field"><label for="setting_linkedin_url">LinkedIn URL</label><input id="setting_linkedin_url" type="url" maxlength="500" placeholder="https://..."></div>
         <div class="content-field"><label for="setting_instagram_url">Instagram URL</label><input id="setting_instagram_url" type="url" maxlength="500" placeholder="https://..."></div>
         <div class="content-field"><label for="setting_x_url">X (Twitter) URL</label><input id="setting_x_url" type="url" maxlength="500" placeholder="https://..."></div>
+        <div class="content-field"><label for="setting_seo_title">Google search title</label><input id="setting_seo_title" maxlength="70" placeholder="ZENXITA | Technology and Digital Innovation"></div>
+        <div class="content-field"><label for="setting_seo_description">Google search description</label><textarea id="setting_seo_description" maxlength="180" placeholder="A short, clear description of ZENXITA."></textarea></div>
+        <div class="content-field"><label for="setting_og_image_url">Social sharing image URL</label><input id="setting_og_image_url" type="url" maxlength="500" placeholder="https://..."></div>
       </div>
       <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
         <button type="submit" id="saveSettingsButton">Save website settings</button>
@@ -733,7 +736,7 @@
 
   const settingsPanel = document.getElementById("settingsPanel");
   const settingsStatus = document.getElementById("settingsStatus");
-  const settingsFields = ["company_name","tagline","contact_phone","contact_email","linkedin_url","instagram_url","x_url"];
+  const settingsFields = ["company_name","tagline","contact_phone","contact_email","linkedin_url","instagram_url","x_url","seo_title","seo_description","og_image_url"];
 
   async function settingsHeaders() {
     const { data, error } = await supabaseClient.auth.getSession();
