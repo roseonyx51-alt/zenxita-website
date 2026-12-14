@@ -94,10 +94,13 @@ export default async function handler(req, res) {
       });
       const invited = await invite.json().catch(() => ({}));
       if (!invite.ok || !invited.id) {
-        const message = String(invited.msg || invited.message || invited.error_description || invited.error || "");
-        return send(res, invite.status === 422 || invite.status === 409 ? 409 : 400, {
-          error: /already|registered|exists/i.test(message) ? "This email already has a Supabase account. Ask the owner to check whether it is already an administrator." : "Could not send the invitation. Check Supabase email settings and try again."
-        });
+        const message = String(invited.msg || invited.message || invited.error_description || invited.error || "Unknown invitation error");
+        console.error("Supabase admin invite failed:", invite.status, message);
+        let error = "Supabase could not send the invitation. Please try again later.";
+        if (/already|registered|exists/i.test(message)) error = "This email already has a Supabase account. Check the administrator list or use the existing account.";
+        else if (/rate.?limit|too many|after .* seconds/i.test(message)) error = "Supabase email rate limit reached. Wait before sending another invitation.";
+        else if (/smtp|email provider|sending email/i.test(message)) error = "Supabase email delivery is not configured correctly. Check Auth email settings.";
+        return send(res, invite.status === 422 || invite.status === 409 ? 409 : 400, { error });
       }
 
       const membership = await fetch(`${SUPABASE_URL}/rest/v1/admin_users`, {
