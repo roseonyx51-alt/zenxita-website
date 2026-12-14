@@ -413,6 +413,10 @@
           </div>
 
           <form class="contact-form" id="contactForm">
+            <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;">
+              <label for="contactWebsite">Leave this field empty</label>
+              <input type="text" id="contactWebsite" name="website" tabindex="-1" autocomplete="off">
+            </div>
 
             <label for="contactName">Full name</label>
             <input type="text" id="contactName"
@@ -463,6 +467,10 @@
         </div>
 
         <form id="newsletterForm" class="newsletter-form">
+          <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;">
+            <label for="newsletterWebsite">Leave this field empty</label>
+            <input type="text" id="newsletterWebsite" name="website" tabindex="-1" autocomplete="off">
+          </div>
           <label class="visually-hidden" for="newsletterEmail">
             Email address
           </label>
