@@ -133,6 +133,15 @@
 
     .modal-content h2 { color: #60a5fa; }
 
+    .section-card { cursor:pointer; transition: border-color .2s, transform .2s; }
+    .section-card:hover, .section-card:focus { border-color:#60a5fa; transform:translateY(-2px); outline:none; }
+    .content-field { display:flex; flex-direction:column; gap:7px; min-width:220px; }
+    .content-field label { color:#bfdbfe; font-size:14px; }
+    .content-field input, .content-field textarea, .content-field select { width:100%; padding:11px; border:1px solid #334155; border-radius:7px; background:#080d1b; color:white; font:inherit; }
+    .content-field textarea { min-height:100px; resize:vertical; }
+    .table-action { padding:7px 10px; margin:2px; }
+
+
     .modal-content p {
       line-height: 1.6;
       overflow-wrap: anywhere;
@@ -170,36 +179,30 @@
     <p id="status">Verifying administrator access...</p>
   </section>
 
-  <section class="grid">
-    <div class="card">
-      <h3>Contacts</h3>
-      <p class="muted">View website enquiries below.</p>
-    </div>
+  <section class="grid" id="adminSections">
+    <div class="card section-card" data-section="contacts" role="button" tabindex="0"><h3>Contacts</h3><p class="muted">View website enquiries below.</p></div>
+    <div class="card section-card" data-section="newsletter" role="button" tabindex="0"><h3>Newsletter</h3><p class="muted">Manage subscribers.</p></div>
+    <div class="card section-card" data-section="products" role="button" tabindex="0"><h3>Products</h3><p class="muted">Manage ZENXITA products.</p></div>
+    <div class="card section-card" data-section="news" role="button" tabindex="0"><h3>News</h3><p class="muted">Manage company announcements.</p></div>
+    <div class="card section-card" data-section="partners" role="button" tabindex="0"><h3>Partners</h3><p class="muted">Manage partnership records.</p></div>
+    <div class="card section-card" data-section="administrators" role="button" tabindex="0"><h3>Administrators</h3><p class="muted">Administrator accounts (owner controls).</p></div>
+  </section>
 
-    <div class="card">
-      <h3>Newsletter</h3>
-      <p class="muted">Manage subscribers.</p>
+  <section class="panel" id="contentPanel" hidden>
+    <div class="section-heading">
+      <div><h2 id="contentTitle">Manage content</h2><p class="muted" id="contentDescription"></p></div>
+      <div><button id="addContentButton">Add new</button> <button id="reloadContentButton">Refresh</button></div>
     </div>
-
-    <div class="card">
-      <h3>Products</h3>
-      <p class="muted">Manage ZENXITA products.</p>
-    </div>
-
-    <div class="card">
-      <h3>News</h3>
-      <p class="muted">Manage company announcements.</p>
-    </div>
-
-    <div class="card">
-      <h3>Partners</h3>
-      <p class="muted">Manage partnership enquiries.</p>
-    </div>
-
-    <div class="card">
-      <h3>Administrators</h3>
-      <p class="muted">Manage administrator accounts.</p>
-    </div>
+    <p id="contentStatus" role="status">Choose a section.</p>
+    <form id="contentForm" hidden style="margin-top:18px;display:none">
+      <input type="hidden" id="contentItemId">
+      <div id="contentFields" class="grid"></div>
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+        <button type="submit" id="saveContentButton">Save</button>
+        <button type="button" id="cancelContentButton" style="background:#475569">Cancel</button>
+      </div>
+    </form>
+    <div class="table-wrap"><table style="min-width:650px"><thead id="contentHead"></thead><tbody id="contentBody"><tr><td>Choose a section to load its records.</td></tr></tbody></table></div>
   </section>
 
   <section class="panel">
@@ -402,6 +405,145 @@
       refreshButton.disabled = false;
     }
   }
+
+
+  const contentPanel = document.getElementById("contentPanel");
+  const contentTitle = document.getElementById("contentTitle");
+  const contentDescription = document.getElementById("contentDescription");
+  const contentStatus = document.getElementById("contentStatus");
+  const contentHead = document.getElementById("contentHead");
+  const contentBody = document.getElementById("contentBody");
+  const contentForm = document.getElementById("contentForm");
+  const contentFields = document.getElementById("contentFields");
+  const contentItemId = document.getElementById("contentItemId");
+  let activeContentType = "";
+
+  const contentConfigs = {
+    products: {
+      title: "Products", description: "Create and manage products shown by ZENXITA.",
+      fields: [
+        ["name","Product name","text",true],["slug","URL slug","text",true],
+        ["category","Category","text"],["price_label","Price label","text"],
+        ["image_url","Image URL","url"],["description","Description","textarea"],
+        ["status","Publishing status","select",false,["draft","published"]],
+        ["featured","Featured","select",false,["false","true"]]
+      ], columns:["name","category","status","featured"]
+    },
+    news: {
+      title: "News", description: "Write and publish company news and announcements.",
+      fields: [
+        ["title","Headline","text",true],["slug","URL slug","text",true],
+        ["excerpt","Short summary","textarea"],["cover_image","Cover image URL","url"],
+        ["content","Article content","textarea"],["status","Publishing status","select",false,["draft","published"]]
+      ], columns:["title","status","published_at"]
+    },
+    partners: {
+      title: "Partners", description: "Manage approved partners and partnership records.",
+      fields: [
+        ["name","Partner name","text",true],["description","Description","textarea"],
+        ["logo_url","Logo URL","url"],["website_url","Website URL","url"],
+        ["status","Approval status","select",false,["pending","approved","rejected"]]
+      ], columns:["name","website_url","status"]
+    },
+    newsletter: {
+      title: "Newsletter subscribers", description: "View subscribers and remove records when necessary.",
+      fields: [], columns:["email","is_active","subscribed_at"]
+    }
+  };
+
+  function contentAuthHeaders() {
+    return supabaseClient.auth.getSession().then(({data,error}) => {
+      if (error) throw error;
+      if (!data.session) { window.location.replace("admin.html"); throw new Error("Please sign in again."); }
+      return { "Authorization":"Bearer "+data.session.access_token, "Content-Type":"application/json" };
+    });
+  }
+
+  function showContentForm(record) {
+    const config = contentConfigs[activeContentType];
+    if (!config || activeContentType === "newsletter") return;
+    contentFields.replaceChildren();
+    contentItemId.value = record?.id || "";
+    config.fields.forEach(([key,label,type,required,options]) => {
+      const wrap=document.createElement("div"); wrap.className="content-field";
+      const lab=document.createElement("label"); lab.textContent=label; lab.htmlFor="field_"+key; wrap.appendChild(lab);
+      let input;
+      if(type==="textarea") input=document.createElement("textarea");
+      else if(type==="select") { input=document.createElement("select"); options.forEach(value=>{const o=document.createElement("option");o.value=value;o.textContent=key==="featured"?(value==="true"?"Yes":"No"):value;input.appendChild(o);}); }
+      else input=document.createElement("input");
+      input.id="field_"+key; input.name=key; if(type!=="textarea"&&type!=="select") input.type=type;
+      if(required) input.required=true;
+      if(record && record[key]!==undefined) input.value=String(record[key]??"");
+      else if(key==="status") input.value=activeContentType==="partners"?"pending":"draft";
+      else if(key==="featured") input.value="false";
+      wrap.appendChild(input); contentFields.appendChild(wrap);
+    });
+    contentForm.hidden=false; contentForm.style.display="block";
+    document.getElementById("saveContentButton").textContent=record?"Update":"Save";
+  }
+
+  function hideContentForm(){contentForm.hidden=true;contentForm.style.display="none";contentForm.reset();contentItemId.value="";}
+
+  async function loadContent(type) {
+    activeContentType=type;
+    const config=contentConfigs[type];
+    contentPanel.hidden=false;
+    contentTitle.textContent=config.title;
+    contentDescription.textContent=config.description;
+    document.getElementById("addContentButton").hidden=type==="newsletter";
+    hideContentForm();
+    contentStatus.textContent="Loading "+config.title.toLowerCase()+"...";
+    contentHead.replaceChildren(); contentBody.replaceChildren();
+    const headRow=document.createElement("tr");
+    config.columns.forEach(key=>{const th=document.createElement("th");th.textContent=key.replaceAll("_"," ");headRow.appendChild(th);});
+    const actionTh=document.createElement("th");actionTh.textContent="Actions";headRow.appendChild(actionTh);contentHead.appendChild(headRow);
+    try {
+      const headers=await contentAuthHeaders();
+      const response=await fetch("/api/admin/content?type="+encodeURIComponent(type),{headers,cache:"no-store"});
+      const result=await response.json();
+      if(!response.ok) throw new Error(result.error||"Could not load records.");
+      const items=result.items||[];
+      if(!items.length){const row=document.createElement("tr");const cell=document.createElement("td");cell.colSpan=config.columns.length+1;cell.textContent="No records yet.";row.appendChild(cell);contentBody.appendChild(row);}
+      items.forEach(item=>{
+        const row=document.createElement("tr");
+        config.columns.forEach(key=>{const cell=document.createElement("td");let value=item[key];if(key==="subscribed_at"||key==="published_at") value=value?new Date(value).toLocaleString():"—";if(key==="is_active"||key==="featured")value=value?"Yes":"No";cell.textContent=value??"—";row.appendChild(cell);});
+        const actions=document.createElement("td");
+        if(type!=="newsletter"){const edit=document.createElement("button");edit.className="table-action";edit.textContent="Edit";edit.addEventListener("click",()=>showContentForm(item));actions.appendChild(edit);}
+        const remove=document.createElement("button");remove.className="table-action";remove.style.background="#991b1b";remove.textContent="Delete";remove.addEventListener("click",()=>deleteContent(type,item.id));actions.appendChild(remove);
+        row.appendChild(actions);contentBody.appendChild(row);
+      });
+      contentStatus.textContent=items.length+" record(s) loaded.";
+    } catch(error){contentStatus.textContent=error.message;}
+  }
+
+  async function deleteContent(type,id) {
+    if(!confirm("Delete this record? This cannot be undone.")) return;
+    try {
+      const headers=await contentAuthHeaders();
+      const response=await fetch("/api/admin/content?type="+encodeURIComponent(type)+"&id="+encodeURIComponent(id),{method:"DELETE",headers});
+      const result=await response.json();if(!response.ok)throw new Error(result.error||"Delete failed.");
+      await loadContent(type);
+    } catch(error){contentStatus.textContent=error.message;}
+  }
+
+  document.querySelectorAll(".section-card").forEach(card=>{
+    const open=()=>{const type=card.dataset.section;if(type==="contacts"){contentPanel.hidden=true;document.querySelector(".panel").scrollIntoView({behavior:"smooth"});return;}if(type==="administrators"){contentPanel.hidden=false;contentTitle.textContent="Administrators";contentDescription.textContent="Administrator account management is restricted to the owner and is the next module to connect.";contentStatus.textContent="This module is not enabled yet.";hideContentForm();return;}loadContent(type);contentPanel.scrollIntoView({behavior:"smooth"});};
+    card.addEventListener("click",open);card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open();}});
+  });
+  document.getElementById("addContentButton").addEventListener("click",()=>showContentForm(null));
+  document.getElementById("reloadContentButton").addEventListener("click",()=>{if(contentConfigs[activeContentType])loadContent(activeContentType);});
+  document.getElementById("cancelContentButton").addEventListener("click",hideContentForm);
+  contentForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    try {
+      const config=contentConfigs[activeContentType];const record={};
+      config.fields.forEach(([key,,type])=>{const value=document.getElementById("field_"+key).value;record[key]=key==="featured"?value==="true":value;});
+      const headers=await contentAuthHeaders();const id=contentItemId.value;
+      const response=await fetch("/api/admin/content",{method:id?"PATCH":"POST",headers,body:JSON.stringify({type:activeContentType,id:id||undefined,record})});
+      const result=await response.json();if(!response.ok)throw new Error(result.error||"Save failed.");
+      hideContentForm();await loadContent(activeContentType);
+    } catch(error){contentStatus.textContent=error.message;}
+  });
 
   async function checkAdminAccess() {
     try {
