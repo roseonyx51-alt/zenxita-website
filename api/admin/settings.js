@@ -11,7 +11,12 @@ const DEFAULTS = {
   x_url: "",
   seo_title: "ZENXITA | Innovating Today. Transforming Tomorrow.",
   seo_description: "ZENXITA is an emerging technology company building innovative digital products and solutions for a connected world.",
-  og_image_url: ""
+  og_image_url: "",
+  homepage_title: "Building the Future",
+  homepage_title_accent: "Through Technology.",
+  homepage_description: "We are creating innovative digital products, intelligent solutions and technology experiences designed to move businesses and people forward.",
+  homepage_cta_text: "Discover ZENXITA",
+  homepage_cta_url: "#about"
 };
 const FIELDS = Object.keys(DEFAULTS);
 
@@ -100,6 +105,10 @@ export default async function handler(req, res) {
       }
     }
 
+    const ctaUrl = settings.homepage_cta_url;
+    if (ctaUrl && !ctaUrl.startsWith("#") && !ctaUrl.startsWith("/") && !/^https:\/\//i.test(ctaUrl)) {
+      return send(res, 400, { error: "The homepage button destination must be a page anchor, a site path, or an HTTPS URL." });
+    }
     const url = new URL(`${SUPABASE_URL}/rest/v1/site_settings`);
     url.searchParams.set("id", "eq.true");
     const response = await fetch(url, {
