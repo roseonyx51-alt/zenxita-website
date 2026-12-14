@@ -10,7 +10,15 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { email } = req.body || {};
+    const { email, website } = req.body || {};
+
+    // Honeypot field: real visitors leave this blank; bots often fill it.
+    if (typeof website === "string" && website.trim() !== "") {
+      return res.status(200).json({
+        success: true,
+        message: "Thank you for subscribing to ZENXITA updates!"
+      });
+    }
 
     if (!email || typeof email !== "string") {
       return res.status(400).json({
@@ -23,7 +31,7 @@ export default async function handler(req, res) {
 
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!emailPattern.test(cleanEmail)) {
+    if (cleanEmail.length > 254 || !emailPattern.test(cleanEmail)) {
       return res.status(400).json({
         success: false,
         message: "Please enter a valid email address."
