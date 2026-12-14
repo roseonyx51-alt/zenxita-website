@@ -8,7 +8,10 @@ const DEFAULTS = {
   contact_email: "",
   linkedin_url: "",
   instagram_url: "",
-  x_url: ""
+  x_url: "",
+  seo_title: "ZENXITA | Innovating Today. Transforming Tomorrow.",
+  seo_description: "ZENXITA is an emerging technology company building innovative digital products and solutions for a connected world.",
+  og_image_url: ""
 };
 const FIELDS = Object.keys(DEFAULTS);
 
@@ -89,11 +92,11 @@ export default async function handler(req, res) {
     if (settings.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.contact_email)) {
       return send(res, 400, { error: "Enter a valid contact email address." });
     }
-    for (const key of ["linkedin_url", "instagram_url", "x_url"]) {
+    for (const key of ["linkedin_url", "instagram_url", "x_url", "og_image_url"]) {
       if (settings[key]) {
         let parsed;
         try { parsed = new URL(settings[key]); } catch { return send(res, 400, { error: "Enter a valid URL for " + key + "." }); }
-        if (parsed.protocol !== "https:") return send(res, 400, { error: "Social links must use HTTPS." });
+        if (parsed.protocol !== "https:") return send(res, 400, { error: "Links and the social sharing image must use HTTPS." });
       }
     }
 
