@@ -10,7 +10,12 @@ export default async function handler(req, res) {
     });
   }
 
-  const { name, email, subject, message } = req.body || {};
+  const { name, email, subject, message, website } = req.body || {};
+
+  // Honeypot field: real visitors leave this blank; bots often fill it.
+  if (typeof website === "string" && website.trim() !== "") {
+    return res.status(200).json({ success: true, message: "Your enquiry has been received." });
+  }
 
   if (
     typeof name !== "string" ||
